@@ -230,6 +230,15 @@ final class ComposerInstalledJsonPackagesProviderTest extends TestCase
             ],
             FailedProvidingPackages::withReason('Decoded dev dependencies data in unexpected format'),
         ];
+        foreach (['null' => null, 'integer' => 42, 'empty string' => ''] as $case => $invalidName) {
+            yield 'invalid dev package name: '.$case => [
+                [
+                    'dev-package-names' => ['foo/bar', $invalidName],
+                    'packages' => [],
+                ],
+                FailedProvidingPackages::withReason('Decoded dev dependencies data in unexpected format'),
+            ];
+        }
         yield 'packages key missing' => [
             [
                 'dev' => true,
@@ -285,6 +294,15 @@ final class ComposerInstalledJsonPackagesProviderTest extends TestCase
             ],
             FailedProvidingPackages::withReason('Key "license" is not a list'),
         ];
+        foreach (['null' => null, 'array' => ['BSD-3-Clause'], 'empty string' => ''] as $case => $invalidLicense) {
+            yield 'invalid license entry: '.$case => [
+                [
+                    'dev-package-names' => [],
+                    'packages' => [['name' => 'foo/bar', 'version' => '1.0.0', 'license' => ['MIT', $invalidLicense]]],
+                ],
+                FailedProvidingPackages::withReason('Key "license" is not a list of non-empty strings'),
+            ];
+        }
     }
 
     /**

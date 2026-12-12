@@ -52,11 +52,10 @@ final class ComposerInstalledJsonPackagesProvider implements PackagesProvider
         $skipPackages = [];
         if ($ignoreDev) {
             $devDependencies = $data['dev-package-names'] ?? throw FailedProvidingPackages::withReason('Missing "dev-package-names" key');
-            if (!\is_array($devDependencies) || !\array_is_list($devDependencies)) {
+            if (!\is_array($devDependencies) || !\array_is_list($devDependencies) || !self::hasValidEntries($devDependencies)) {
                 throw FailedProvidingPackages::withReason('Decoded dev dependencies data in unexpected format');
             }
 
-            /** @var list<string> $devDependencies */
             /** @var array<string, int<0, max>> $skipPackages */
             $skipPackages = \array_flip($devDependencies);
         }
@@ -91,8 +90,10 @@ final class ComposerInstalledJsonPackagesProvider implements PackagesProvider
                             throw FailedProvidingPackages::withReason('Key "license" is not a list');
                         }
 
-                        /** @var PackageData $package */
-                        /** @var list<non-empty-string> $licenses */
+                        if (!self::hasValidEntries($licenses)) {
+                            throw FailedProvidingPackages::withReason('Key "license" is not a list of non-empty strings');
+                        }
+
                         return new Package(
                             new PackageName($package['name']),
                             new Licenses($licenses),
@@ -103,5 +104,15 @@ final class ComposerInstalledJsonPackagesProvider implements PackagesProvider
                 static fn(?Package $package): bool => $package !== null,
             ),
         )->sort();
+    }
+
+    /**
+     * @param list<mixed> $entries
+     *
+     * @phpstan-assert-if-true list<non-empty-string> $entries
+     */
+    private static function hasValidEntries(array $entries): bool
+    {
+        return \array_all($entries, static fn(mixed $entry): bool => \is_string($entry) && $entry !== '');
     }
 }
